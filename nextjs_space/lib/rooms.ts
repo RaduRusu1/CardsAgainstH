@@ -3,8 +3,9 @@ import { Prisma } from '@prisma/client'
 import { NextResponse } from 'next/server'
 import { z } from 'zod'
 import { prisma } from '@/lib/db'
-import { applyAction, createGame, GameError, joinGame, viewFor } from '@/lib/game'
+import { applyAction, createGame, GameError, joinGame, upgradeState, viewFor } from '@/lib/game'
 import type { Action, GameState, GameView, Player } from '@/lib/game'
+import type { GameId } from '@/lib/games'
 
 const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'
 const CODE_LENGTH = 5
@@ -29,7 +30,7 @@ const hash = (token: string): string => createHash('sha256').update(token).diges
 type RoomRow = Prisma.RoomGetPayload<{ include: { presence: true } }>
 type PresenceRow = RoomRow['presence'][number]
 
-const stateOf = (room: RoomRow): GameState => room.state as unknown as GameState
+const stateOf = (room: RoomRow): GameState => upgradeState(room.state as unknown as GameState)
 const toJson = (state: GameState): Prisma.InputJsonValue => state as unknown as Prisma.InputJsonValue
 
 async function loadRoom(rawCode: string): Promise<RoomRow> {
@@ -87,11 +88,11 @@ async function mutate<T>(
   throw new HttpError(503, 'The table is busy. Please try again.')
 }
 
-export async function createRoom(name: string): Promise<{ token: string; view: GameView }> {
+export async function createRoom(name: string, game: GameId): Promise<{ token: string; view: GameView }> {
   await prisma.room.deleteMany({ where: { updatedAt: { lt: new Date(Date.now() - ROOM_TTL_MS) } } })
   const token = randomBytes(24).toString('base64url')
   const playerId = newId()
-  const state = createGame(playerId, name, hash(token))
+  const state = createGame(playerId, name, hash(token), game)
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = Array.from({ length: CODE_LENGTH }, () => CODE_ALPHABET[randomInt(CODE_ALPHABET.length)]).join('')
     try {

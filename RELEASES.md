@@ -1,10 +1,50 @@
 # Releases
 
-## 1.0.0 (unreleased, in review)
+## 1.1.0 (awaiting review)
+
+The site now offers two games. It is called Card Table, and Alibi Club is one of the games on it.
+
+**Status:** in review. Not on the published site yet.
+
+### New
+
+- Choose Alibi Club or CAH on the home page before opening a room. People joining by code get whichever game the room plays
+- **CAH**, for adults: fill in the blanks from a hand of 10 answers. Prompts can ask for one, two or three answers, in order
+- 42 CAH card sets, with 541 prompts and 2,039 answers. The host can mix any of them, and Base Game (US) is chosen by default
+- Credit line for the CAH cards on the home page and in CAH rooms
+- New sharing image and site name
+
+### Changed
+
+- When a case or round is skipped, played cards reliably return to the player's hand, including after a "draw 2" prompt
+- API: `POST /api/rooms` accepts `game`, and there is a new `answer` action for CAH. Existing Alibi Club calls work as before
+- Alibi Club's rules and cards are unchanged
+
+### Card licence
+
+The CAH card text comes from [Pretend You're Xyzzy](https://github.com/ajanata/PretendYoureXyzzy/blob/10525012c69c76d902148828ff946545563faf80/cah_cards.sql) and is licensed CC BY-NC-SA 3.0. The site must keep the credit and stay non-commercial: no adverts or paid access. See `nextjs_space/lib/cards/CAH-LICENSE.md`.
+
+### Tests
+
+- 50 of 50 pass: 46 rules and card tests, and 4 that play over HTTP against a local server
+- TypeScript check clean, production build succeeds
+- One CAH game was tried in a desktop browser. Phone sizes, the dark theme and the 9-case QA plan were not checked
+
+### Release steps
+
+1. Review and merge the pull request.
+2. Deploy. There is no database or environment change, and rooms opened on 1.0.0 carry on as Alibi Club.
+3. Smoke test one turn of each game with three browsers.
+
+### Rollback
+
+Redeploy 1.0.0 or revert the merge commit. 1.0.0 cannot read CAH rooms, so delete them or let them expire.
+
+## 1.0.0 (2026-12-29)
 
 First version of Alibi Club, an original party card game. It does not use any Cards Against Humanity content or branding.
 
-**Status:** submitted as a pull request. Not deployed yet (`cardsagainsth.abacusai.app` returns 404 until the first deploy). Independent browser QA was planned (9 cases) but has not been run.
+**Status:** merged in [#1](https://github.com/RaduRusu1/CardsAgainstH/pull/1) and live at [cardsagainsth.abacusai.app](https://cardsagainsth.abacusai.app). Independent browser QA was planned (9 cases) but has not been run.
 
 ### Game
 

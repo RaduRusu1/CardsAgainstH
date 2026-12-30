@@ -1,4 +1,6 @@
+import type { GameId } from '../games'
 import { basePack } from './base'
+import { cahCardIds, cahSetIds, cahSummaries, cahText } from './cah'
 import { packsOne } from './packs-one'
 import { packsTwo } from './packs-two'
 import type { CardKind, Pack, PackSummary } from './types'
@@ -25,7 +27,7 @@ export function cardIds(kind: CardKind, packIds: string[]): string[] {
 }
 
 export function cardText(id: string): string {
-  return textById.get(id) ?? 'This card was lost in evidence storage.'
+  return textById.get(id) ?? cahText(id) ?? 'This card was lost in evidence storage.'
 }
 
 export function summarise(pack: Pack): PackSummary {
@@ -36,8 +38,32 @@ export function summarise(pack: Pack): PackSummary {
     incidents: pack.incidents.length,
     excuses: pack.excuses.length,
     evidence: pack.evidence.length,
+    answers: 0,
   }
 }
 
 export const baseSummary: PackSummary = summarise(basePack)
 export const optionalSummaries: PackSummary[] = optionalPacks.map(summarise)
+
+export const packIdsFor: Record<GameId, string[]> = { alibi: optionalPackIds, cah: cahSetIds }
+export const summariesFor: Record<GameId, PackSummary[]> = { alibi: optionalSummaries, cah: cahSummaries }
+
+export interface Deck {
+  incidents: string[]
+  excuses: string[]
+  evidence: string[]
+  answers: string[]
+}
+
+/** Every card in play for a game. `incidents` holds the prompt cards of either game. */
+export function deckFor(game: GameId, packIds: string[]): Deck {
+  if (game === 'cah') {
+    return { incidents: cahCardIds('prompts', packIds), excuses: [], evidence: [], answers: cahCardIds('answers', packIds) }
+  }
+  return {
+    incidents: cardIds('incidents', packIds),
+    excuses: cardIds('excuses', packIds),
+    evidence: cardIds('evidence', packIds),
+    answers: [],
+  }
+}

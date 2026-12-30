@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import { MAX_TARGET, MIN_PLAYERS, MIN_TARGET } from '@/lib/limits'
 import type { PackSummary } from '@/lib/cards/types'
 import type { GameView, PlayerView } from '@/lib/game'
+import { GAMES } from '@/lib/games'
 import type { Send } from './room-client'
 
 interface Settings {
@@ -25,6 +26,7 @@ interface Props {
 export function Lobby({ view, packs, busy, send, onShare }: Props) {
   const isHost = view.hostId === view.you.id
   const hostName = view.players.find((p: PlayerView) => p.id === view.hostId)?.name ?? 'the host'
+  const game = GAMES[view.game]
   const missing = MIN_PLAYERS - view.players.length
 
   // Quick taps are shown at once and saved in order, so no toggle is lost to a slow reply.
@@ -54,7 +56,10 @@ export function Lobby({ view, packs, busy, send, onShare }: Props) {
       <section>
         <span className="folder-tab">Room code</span>
         <div className="folder flex flex-wrap items-center justify-between gap-4">
-          <h1 className="font-mono text-5xl font-bold sm:text-6xl">{view.code}</h1>
+          <div>
+            <h1 className="font-mono text-5xl font-bold sm:text-6xl">{view.code}</h1>
+            <p className="mt-2 font-semibold">Playing {game.name}{game.adult && ', adults only (18+)'}</p>
+          </div>
           <Button size="lg" onClick={onShare}><Share2 aria-hidden /> Invite players</Button>
         </div>
       </section>
@@ -80,11 +85,17 @@ export function Lobby({ view, packs, busy, send, onShare }: Props) {
       </section>
 
       <section className="panel">
-        <h2 className="text-xl font-bold">Card packs</h2>
+        <h2 className="text-xl font-bold">{game.id === 'cah' ? 'Card sets' : 'Card packs'}</h2>
         <p className="text-sm text-muted-foreground">
-          The base deck is always in. {settings.packs.length === 0 ? 'No extra packs yet.' : `${settings.packs.length} of ${packs.length} extra packs added.`}
-          {!isHost && ` ${hostName} chooses the packs.`}
+          {game.id === 'cah' && `${settings.packs.length} of ${packs.length} sets chosen.`}
+          {game.id === 'alibi' && `The base deck is always in. ${settings.packs.length === 0 ? 'No extra packs yet.' : `${settings.packs.length} of ${packs.length} extra packs added.`}`}
+          {!isHost && ` ${hostName} chooses the ${game.packs}.`}
         </p>
+        {!view.deckReady && (
+          <p role="status" className="mt-3 rounded-lg bg-evidence px-3 py-2 font-medium text-evidence-foreground">
+            Not enough cards to play. Add at least one base game or box expansion.
+          </p>
+        )}
         <ul className="mt-4 grid gap-2 sm:grid-cols-2">
           {packs.map((p: PackSummary) => {
             const on = settings.packs.includes(p.id)
@@ -118,7 +129,7 @@ export function Lobby({ view, packs, busy, send, onShare }: Props) {
 
       <div className="sticky bottom-3 z-10 rounded-lg border bg-card p-3 text-center shadow-lg">
         {isHost ? (
-          <Button size="lg" className="w-full" disabled={missing > 0 || draft !== null || busy} onClick={() => void send({ type: 'start' })}>
+          <Button size="lg" className="w-full" disabled={missing > 0 || !view.deckReady || draft !== null || busy} onClick={() => void send({ type: 'start' })}>
             {missing > 0 ? `Waiting for ${missing} more ${missing === 1 ? 'player' : 'players'}` : 'Start the game'}
           </Button>
         ) : (

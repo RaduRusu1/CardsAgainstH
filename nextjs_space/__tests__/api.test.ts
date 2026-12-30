@@ -34,8 +34,8 @@ async function look(code: string, c: Client): Promise<GameView> {
 }
 const act = (code: string, c: Client, action: Action): Promise<Reply> => call(`/${code}/action`, c.token, action)
 
-async function table(size: number): Promise<{ code: string; clients: Client[] }> {
-  const host = seated(await call('', undefined, { name: 'Player 1' }))
+async function table(size: number, game?: 'alibi' | 'cah'): Promise<{ code: string; clients: Client[] }> {
+  const host = seated(await call('', undefined, { name: 'Player 1', game }))
   const rest = await Promise.all(
     Array.from({ length: size - 1 }, (_, i: number) => call(`/${host.code}/join`, undefined, { name: `Player ${i + 2}` })),
   )
@@ -80,6 +80,36 @@ test('five players join and submit at the same moment, play to a winner, then re
   assert.equal((await act(code, host, { type: 'start' })).body.view?.round, 1)
 })
 
+test('four players finish a game of CAH', options, async () => {
+  const { code, clients } = await table(4, 'cah')
+  const [host] = clients
+  assert.equal((await look(code, clients[2])).game, 'cah')
+  assert.equal((await act(code, host, { type: 'settings', target: 2, packs: ['cah-494'] })).status, 200)
+  assert.equal((await act(code, host, { type: 'start' })).status, 409)
+  assert.equal((await act(code, host, { type: 'settings', target: 2, packs: ['cah-2', 'cah-235'] })).status, 200)
+  assert.equal((await act(code, host, { type: 'start' })).status, 200)
+  let view = await look(code, host)
+  for (let i = 0; i < 12 && view.phase !== 'finished'; i++) {
+    const { round, pick, judgeId } = view
+    const replies = await Promise.all(
+      clients.filter((c: Client) => c.id !== judgeId).map(async (c: Client) => {
+        const { you } = await look(code, c)
+        return act(code, c, { type: 'answer', round, answerIds: you.answers.slice(0, pick).map((card) => card.id) })
+      }),
+    )
+    replies.forEach((r: Reply) => assert.equal(r.status, 200, r.body.error))
+    const judge = clients.find((c: Client) => c.id === judgeId)
+    assert.ok(judge)
+    const bench = await look(code, judge)
+    assert.ok(bench.submissions.every((s: SubmissionView) => s.author === null && s.answers.length === pick))
+    assert.equal((await act(code, judge, { type: 'pick', round, submissionId: bench.submissions[0].id })).status, 200)
+    await act(code, host, { type: 'next', round })
+    view = await look(code, host)
+  }
+  assert.equal(view.phase, 'finished')
+  assert.ok(view.winner)
+})
+
 test('leave and rejoin keep the same seat', options, async () => {
   const { code, clients } = await table(4)
   await act(code, clients[0], { type: 'start' })
@@ -95,6 +125,7 @@ test('bad requests get clear errors', options, async () => {
   assert.equal((await call('/ZZZZZ')).status, 404)
   assert.equal((await call('', undefined, { name: '  ' })).status, 409)
   assert.equal((await call('', undefined, {})).status, 400)
+  assert.equal((await call('', undefined, { name: 'Ann', game: 'poker' })).status, 400)
   const { code, clients } = await table(1)
   assert.equal((await call(`/${code}`, 'wrong-token')).status, 401)
   assert.equal((await call(`/${code}/action`, clients[0].token, { type: 'cheat' })).status, 400)
