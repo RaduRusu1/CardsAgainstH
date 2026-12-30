@@ -1,10 +1,10 @@
 # Releases
 
-## 1.0.0 (unreleased, in review)
+## 1.0.0 (2026-12-29)
 
 First version of Alibi Club, an original party card game. It does not use any Cards Against Humanity content or branding.
 
-**Status:** submitted as a pull request. Not deployed yet (`cardsagainsth.abacusai.app` returns 404 until the first deploy). Independent browser QA was planned (9 cases) but has not been run.
+**Status:** merged in [#1](https://github.com/RaduRusu1/CardsAgainstH/pull/1) and live at [cardsagainsth.abacusai.app](https://cardsagainsth.abacusai.app). Independent browser QA was planned (9 cases) but has not been run.
 
 ### Game
 

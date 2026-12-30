@@ -12,7 +12,7 @@ All paths below are relative to `nextjs_space/`.
 | TypeScript check | `tsc --noEmit` is clean |
 | Production build | `next build` succeeds (note that `next.config.js` sets `typescript.ignoreBuildErrors: true`, so the build does not enforce types; run `tsc` separately) |
 | Independent browser QA | A 9-case plan was written. **It has not been run yet** |
-| Deployment | **Not deployed yet.** The target is `cardsagainsth.abacusai.app`, which returns 404 until the first deploy |
+| Deployment | 1.0.0 is live at [cardsagainsth.abacusai.app](https://cardsagainsth.abacusai.app) |
 
 ## Rules
 
@@ -177,7 +177,7 @@ Rollback:
 
 ## Known limits
 
-- The site is not deployed yet, and independent browser QA has not been run.
+- Independent browser QA has not been run.
 - Live updates use polling, so others see a move up to about 1.5 seconds later.
 - Returning to a seat depends on browser storage. Another device, or cleared storage, means joining as a new player.
 - There are no turn timers. The host handles idle players with the controls above.

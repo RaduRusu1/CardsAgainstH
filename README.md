@@ -4,7 +4,7 @@ An original multiplayer comedy card game for 3 to 10 players, played in the brow
 
 Alibi Club has its own name, rules and card text. It is **not** a Cards Against Humanity clone and contains none of that game's cards or branding. The general idea of a browser lobby with a shareable room was inspired by PretendYoureXyzzy; no code or content was taken from it.
 
-> **Status:** not deployed yet. The planned address is `cardsagainsth.abacusai.app`, which returns 404 until the first deploy. Automated tests pass, but the planned independent browser QA has **not** been run yet.
+> **Status:** live at [cardsagainsth.abacusai.app](https://cardsagainsth.abacusai.app). Automated tests pass, but the planned independent browser QA has **not** been run yet.
 
 ## How to play
 
