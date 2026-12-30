@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { LogOut, Share2 } from 'lucide-react'
 import { toast } from 'sonner'
+import { CahCredit } from '@/components/cah-credit'
 import { NameForm } from '@/components/name-form'
 import { SiteHeader } from '@/components/site-header'
 import { Button } from '@/components/ui/button'
@@ -16,6 +17,8 @@ import { getToken, request, RequestError, setLastRoom } from '@/lib/client'
 import type { Seat } from '@/lib/client'
 import type { PackSummary } from '@/lib/cards/types'
 import type { Action, GameView } from '@/lib/game'
+import { GAMES } from '@/lib/games'
+import type { GameId } from '@/lib/games'
 import { Lobby } from './lobby'
 import { Table } from './table'
 import { Roster } from './roster'
@@ -31,7 +34,7 @@ export interface Confirmation {
 }
 export type Send = (action: Action) => Promise<boolean>
 
-export function RoomClient({ code, packs }: { code: string; packs: PackSummary[] }) {
+export function RoomClient({ code, packs }: { code: string; packs: Record<GameId, PackSummary[]> }) {
   const router = useRouter()
   const [view, setView] = useState<GameView | null>(null)
   const [status, setStatus] = useState<'loading' | 'join' | 'seated' | 'missing'>('loading')
@@ -113,9 +116,11 @@ export function RoomClient({ code, packs }: { code: string; packs: PackSummary[]
   }, [accept, code, refresh, router])
 
   async function share() {
+    const { name, adult } = GAMES[view?.game ?? 'alibi']
+    const title = adult ? `${name} (18+)` : name
     const url = `${window.location.origin}/room/${code}`
     try {
-      if (navigator.share) await navigator.share({ title: 'Alibi Club', text: `Join my Alibi Club room: ${code}`, url })
+      if (navigator.share) await navigator.share({ title, text: `Join my ${title} room: ${code}`, url })
       else {
         await navigator.clipboard.writeText(url)
         toast.success('Invite link copied')
@@ -188,9 +193,10 @@ export function RoomClient({ code, packs }: { code: string; packs: PackSummary[]
         <div className="grid items-start gap-6 lg:grid-cols-[1fr_17rem]">
           {inGame
             ? <Table key={`${view.phase}-${view.round}`} view={view} busy={busy} send={send} />
-            : <Lobby view={view} packs={packs} busy={busy} send={send} onShare={() => void share()} />}
+            : <Lobby view={view} packs={packs[view.game]} busy={busy} send={send} onShare={() => void share()} />}
           <Roster view={view} busy={busy} send={send} confirm={setConfirmation} />
         </div>
+        {view.game === 'cah' && <div className="mt-10 border-t pt-6"><CahCredit /></div>}
       </main>
       <AlertDialog open={confirmation !== null} onOpenChange={(open: boolean) => !open && setConfirmation(null)}>
         <AlertDialogContent>

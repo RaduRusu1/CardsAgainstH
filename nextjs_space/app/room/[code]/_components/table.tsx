@@ -3,10 +3,13 @@
 import { useState } from 'react'
 import { motion } from 'framer-motion'
 import { Check, Gavel, Trophy } from 'lucide-react'
+import { Sentence } from '@/components/sentence'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { MIN_PLAYERS } from '@/lib/limits'
 import type { CardView, GameView, PlayerView, SubmissionView } from '@/lib/game'
+import { GAMES } from '@/lib/games'
+import { AnswerHand } from './answer-hand'
 import type { Send } from './room-client'
 
 interface Props {
@@ -16,6 +19,8 @@ interface Props {
 }
 
 export function Table({ view, busy, send }: Props) {
+  const cah = view.game === 'cah'
+  const { play, plays, round } = GAMES[view.game]
   const isJudge = view.judgeId === view.you.id
   const isHost = view.hostId === view.you.id
   const nameOf = (id: string | null): string => view.players.find((p: PlayerView) => p.id === id)?.name ?? 'The judge'
@@ -26,10 +31,11 @@ export function Table({ view, busy, send }: Props) {
   let status: string
   if (view.paused) status = `Paused. The game needs ${MIN_PLAYERS} players, so share the room code to fill the empty seat.`
   else if (view.phase === 'submitting') {
-    if (isJudge) status = 'You\'re the judge. Sit tight while the suspects get their stories straight.'
-    else if (view.you.submitted) status = `Your alibi is in. Waiting for ${waiting.map((p: PlayerView) => p.name).join(', ')}.`
+    if (isJudge) status = cah ? 'You\'re the judge. Sit tight while everyone answers.' : 'You\'re the judge. Sit tight while the suspects get their stories straight.'
+    else if (view.you.submitted) status = `Your ${play} is in. Waiting for ${waiting.map((p: PlayerView) => p.name).join(', ')}.`
+    else if (cah) status = `${view.pick === 1 ? 'Pick your answer' : `Pick ${view.pick} answers in order`}. ${judgeName} is judging.`
     else status = `Pick one excuse and one piece of evidence. ${judgeName} is judging.`
-  } else if (view.phase === 'judging') status = isJudge ? 'Choose the funniest alibi.' : `${judgeName} is weighing the alibis.`
+  } else if (view.phase === 'judging') status = isJudge ? `Choose the funniest ${play}.` : `${judgeName} is weighing the ${plays}.`
   else if (view.phase === 'reveal') status = `${picked?.author ?? 'Someone'} takes the point.`
   else status = `${view.winner?.name ?? 'Someone'} wins the game!`
 
@@ -38,11 +44,11 @@ export function Table({ view, busy, send }: Props) {
       {view.phase === 'finished' && (
         <motion.section initial={{ scale: 0.94, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="rounded-lg bg-evidence p-6 text-center text-evidence-foreground">
           <Trophy className="mx-auto h-10 w-10" aria-hidden />
-          <h1 className="mt-2 text-4xl font-extrabold">{view.winner?.id === view.you.id ? 'You got away with it!' : `${view.winner?.name} got away with it!`}</h1>
+          <h1 className="mt-2 text-4xl font-extrabold">{view.winner?.id === view.you.id ? 'You' : view.winner?.name} {cah ? 'won the game!' : 'got away with it!'}</h1>
           {isHost ? (
             <div className="mt-5 flex flex-wrap justify-center gap-3">
               <Button size="lg" disabled={busy || view.players.length < MIN_PLAYERS} onClick={() => void send({ type: 'start' })}>Play again</Button>
-              <Button size="lg" variant="secondary" disabled={busy} onClick={() => void send({ type: 'toLobby' })}>Change packs</Button>
+              <Button size="lg" variant="secondary" disabled={busy} onClick={() => void send({ type: 'toLobby' })}>Change {cah ? 'sets' : 'packs'}</Button>
             </div>
           ) : (
             <p className="mt-3 font-medium">{nameOf(view.hostId)} can start another game.</p>
@@ -51,9 +57,9 @@ export function Table({ view, busy, send }: Props) {
       )}
 
       <section>
-        <span className="folder-tab">Case {view.round}</span>
+        <span className="folder-tab">{cah ? 'Round' : 'Case'} {view.round}{view.pick > 1 && `, pick ${view.pick}`}</span>
         <div className="folder">
-          <h2 className="text-2xl font-bold leading-tight sm:text-4xl">{view.incident}</h2>
+          <h2 className="whitespace-pre-line text-2xl font-bold leading-tight sm:text-4xl">{view.incident}</h2>
         </div>
       </section>
 
@@ -62,9 +68,11 @@ export function Table({ view, busy, send }: Props) {
         {status}
       </p>
 
-      {view.phase === 'submitting' && !isJudge && !view.you.submitted && <Hand view={view} busy={busy} send={send} />}
+      {view.phase === 'submitting' && !isJudge && !view.you.submitted && (
+        cah ? <AnswerHand view={view} busy={busy} send={send} /> : <Hand view={view} busy={busy} send={send} />
+      )}
       {view.phase === 'submitting' && view.you.submitted && (
-        <div className="max-w-md"><Alibi excuse={view.you.submitted.excuse} evidence={view.you.submitted.evidence} /></div>
+        <div className="max-w-md"><Play view={view} play={view.you.submitted} /></div>
       )}
 
       {view.submissions.length > 0 && (
@@ -77,15 +85,15 @@ export function Table({ view, busy, send }: Props) {
               transition={{ delay: i * 0.07 }}
               className={cn('flex flex-col gap-2 rounded-lg', s.picked && 'ring-4 ring-evidence ring-offset-4 ring-offset-background')}
             >
-              <Alibi excuse={s.excuse} evidence={s.evidence} />
+              <Play view={view} play={s} />
               {view.phase === 'judging' && isJudge && (
-                <Button variant="secondary" disabled={busy || view.paused} aria-label={`Choose alibi ${i + 1}`} onClick={() => void send({ type: 'pick', round: view.round, submissionId: s.id })}>
-                  Choose this alibi
+                <Button variant="secondary" disabled={busy || view.paused} aria-label={`Choose ${play} ${i + 1}`} onClick={() => void send({ type: 'pick', round: view.round, submissionId: s.id })}>
+                  Choose this {play}
                 </Button>
               )}
               {(s.author || s.mine) && (
                 <p className="px-1 pb-1 font-semibold">
-                  {s.author ? `${s.author}${s.mine ? ' (you)' : ''}` : 'Your alibi'}
+                  {s.author ? `${s.author}${s.mine ? ' (you)' : ''}` : `Your ${play}`}
                   {s.picked && ', judge\'s choice'}
                 </p>
               )}
@@ -95,10 +103,15 @@ export function Table({ view, busy, send }: Props) {
       )}
 
       {view.phase === 'reveal' && (
-        <Button size="lg" disabled={busy || view.paused} onClick={() => void send({ type: 'next', round: view.round })}>Open the next case</Button>
+        <Button size="lg" disabled={busy || view.paused} onClick={() => void send({ type: 'next', round: view.round })}>Open the next {round}</Button>
       )}
     </div>
   )
+}
+
+function Play({ view, play }: { view: GameView; play: { excuse: string; evidence: string; answers: string[] } }) {
+  if (view.game === 'cah') return <Sentence prompt={view.incident ?? ''} answers={play.answers} />
+  return <Alibi excuse={play.excuse} evidence={play.evidence} />
 }
 
 function Alibi({ excuse, evidence }: { excuse: string; evidence: string }) {

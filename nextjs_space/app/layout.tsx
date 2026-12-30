@@ -11,17 +11,17 @@ const body = DM_Sans({ subsets: ['latin'], variable: '--font-sans' })
 const display = Bricolage_Grotesque({ subsets: ['latin'], variable: '--font-display' })
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' })
 
-const description = 'A party card game of absurd excuses and questionable evidence. No sign-up, 3 to 10 players.'
+const description = 'Party card games for 3 to 10 friends, each on their own screen. Play Alibi Club or CAH with a room code and no sign-up.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXTAUTH_URL ?? 'http://localhost:3000'),
-  title: 'Alibi Club',
+  title: 'Card Table: Alibi Club and CAH',
   description,
   manifest: '/manifest.webmanifest',
-  appleWebApp: { capable: true, title: 'Alibi Club' },
+  appleWebApp: { capable: true, title: 'Card Table' },
   icons: { icon: '/favicon.svg', shortcut: '/favicon.svg', apple: '/icon-192.png' },
-  openGraph: { title: 'Alibi Club', description, images: ['/og-image.png'] },
-  twitter: { card: 'summary_large_image', images: ['/og-image.png'] },
+  openGraph: { title: 'Card Table: Alibi Club and CAH', description, images: ['/og-card-table.png'] },
+  twitter: { card: 'summary_large_image', images: ['/og-card-table.png'] },
 }
 
 export const viewport: Viewport = { themeColor: '#143539' }

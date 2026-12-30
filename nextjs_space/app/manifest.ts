@@ -2,9 +2,9 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'Alibi Club',
-    short_name: 'Alibi Club',
-    description: 'A party card game of absurd excuses and questionable evidence.',
+    name: 'Card Table',
+    short_name: 'Card Table',
+    description: 'Party card games for 3 to 10 friends, each on their own screen.',
     start_url: '/',
     display: 'standalone',
     background_color: '#143539',

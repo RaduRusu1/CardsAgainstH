@@ -16,4 +16,5 @@ export interface PackSummary {
   incidents: number
   excuses: number
   evidence: number
+  answers: number
 }

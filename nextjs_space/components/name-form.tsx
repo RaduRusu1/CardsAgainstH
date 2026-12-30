@@ -7,14 +7,18 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { getLastRoom, getName, getToken, request, RequestError, setLastRoom, setName, setToken } from '@/lib/client'
 import type { Seat } from '@/lib/client'
+import { GAMES } from '@/lib/games'
+import type { GameId } from '@/lib/games'
 
 interface Props {
   /** When set, the form only joins this room. Otherwise it can open a room or join by code. */
   code?: string
+  /** The game a new room will play. Joining by code works whatever the room is playing. */
+  game?: GameId
   onSeated?: (seat: Seat) => void
 }
 
-export function NameForm({ code: fixedCode, onSeated }: Props) {
+export function NameForm({ code: fixedCode, game = 'alibi', onSeated }: Props) {
   const router = useRouter()
   const [name, setNameValue] = useState('')
   const [code, setCode] = useState('')
@@ -36,7 +40,7 @@ export function NameForm({ code: fixedCode, onSeated }: Props) {
     try {
       const seat =
         kind === 'create'
-          ? await request<Seat>('', null, { name })
+          ? await request<Seat>('', null, { name, game })
           : await request<Seat>(`/${encodeURIComponent(target)}/join`, getToken(target), { name })
       setName(name.trim())
       setToken(seat.view.code, seat.token)
@@ -79,7 +83,7 @@ export function NameForm({ code: fixedCode, onSeated }: Props) {
       ) : (
         <>
           <Button type="button" size="lg" loading={busy === 'create'} disabled={busy !== null} onClick={() => void enter('create')}>
-            Open a new room
+            Open {game === 'alibi' ? 'an' : 'a'} {GAMES[game].name} room
           </Button>
           <div className="grid gap-1.5 border-t pt-4">
             <Label htmlFor="room-code">Or enter a room code</Label>

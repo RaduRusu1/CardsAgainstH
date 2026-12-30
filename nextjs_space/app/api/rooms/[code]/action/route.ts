@@ -6,9 +6,10 @@ export const dynamic = 'force-dynamic'
 const id = z.string().min(1).max(40)
 const round = z.number().int()
 const body = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('settings'), target: z.number().int(), packs: z.array(id).max(12) }),
+  z.object({ type: z.literal('settings'), target: z.number().int(), packs: z.array(id).max(50) }),
   z.object({ type: z.literal('start') }),
   z.object({ type: z.literal('submit'), round, excuseId: id, evidenceId: id }),
+  z.object({ type: z.literal('answer'), round, answerIds: z.array(id).min(1).max(3) }),
   z.object({ type: z.literal('close'), round }),
   z.object({ type: z.literal('pick'), round, submissionId: id }),
   z.object({ type: z.literal('next'), round }),

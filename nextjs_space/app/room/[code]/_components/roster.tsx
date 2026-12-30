@@ -3,6 +3,7 @@
 import { UserX } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { GameView, PlayerView } from '@/lib/game'
+import { GAMES } from '@/lib/games'
 import type { Confirmation, Send } from './room-client'
 
 interface Props {
@@ -13,6 +14,7 @@ interface Props {
 }
 
 export function Roster({ view, busy, send, confirm }: Props) {
+  const { play, plays, round } = GAMES[view.game]
   const isHost = view.hostId === view.you.id
   const host = view.players.find((p: PlayerView) => p.id === view.hostId)
   const inGame = view.phase !== 'lobby'
@@ -23,7 +25,7 @@ export function Roster({ view, busy, send, confirm }: Props) {
     const parts: string[] = []
     if (p.id === view.hostId) parts.push('Host')
     if (live && p.id === view.judgeId) parts.push('Judge')
-    if (view.phase === 'submitting' && p.id !== view.judgeId) parts.push(p.submitted ? 'Alibi in' : 'Thinking')
+    if (view.phase === 'submitting' && p.id !== view.judgeId) parts.push(p.submitted ? `${play === 'alibi' ? 'Alibi' : 'Answer'} in` : 'Thinking')
     if (!p.connected) parts.push('Away')
     return parts.join(', ')
   }
@@ -70,7 +72,7 @@ export function Roster({ view, busy, send, confirm }: Props) {
           <h3 className="font-bold">Host controls</h3>
           {view.phase === 'submitting' && (
             <Button variant="outline" disabled={busy || view.paused || !anySubmitted} onClick={() => void send({ type: 'close', round: view.round })}>
-              Judge with alibis so far
+              Judge with {plays} so far
             </Button>
           )}
           {live && (
@@ -78,13 +80,13 @@ export function Roster({ view, busy, send, confirm }: Props) {
               variant="outline"
               disabled={busy || view.paused}
               onClick={() => confirm({
-                title: 'Skip this case?',
+                title: `Skip this ${round}?`,
                 text: 'Played cards go back to hands, nobody scores and the next player becomes judge.',
-                label: 'Skip case',
+                label: `Skip ${round}`,
                 action: { type: 'skip', round: view.round },
               })}
             >
-              Skip this case
+              Skip this {round}
             </Button>
           )}
           <Button

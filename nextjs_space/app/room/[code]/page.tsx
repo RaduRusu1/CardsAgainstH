@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { optionalSummaries } from '@/lib/cards'
+import { summariesFor } from '@/lib/cards'
 import { RoomClient } from './_components/room-client'
 
 interface Props {
@@ -8,10 +8,10 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { code } = await params
-  return { title: `Room ${code.toUpperCase()} | Alibi Club`, robots: { index: false } }
+  return { title: `Room ${code.toUpperCase()} | Card Table`, robots: { index: false } }
 }
 
 export default async function RoomPage({ params }: Props) {
   const { code } = await params
-  return <RoomClient code={code.toUpperCase()} packs={optionalSummaries} />
+  return <RoomClient code={code.toUpperCase()} packs={summariesFor} />
 }
